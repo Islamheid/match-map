@@ -203,6 +203,9 @@
 <div class="toast" id="toast"></div>
 
 <script>
+/* ================= analytics (GoatCounter, no cookies) ================= */
+function track(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:"event/"+name,title:name,event:true});}catch(e){}}
+
 /* ================= zodiac data ================= */
 const SIGNS=[ // [symbol, element index, start month, start day]
   ["♈",0,3,21],["♉",1,4,20],["♊",2,5,21],["♋",3,6,21],["♌",0,7,23],["♍",1,8,23],
@@ -442,7 +445,7 @@ function fromDob(inp,sel){
 $("dG").addEventListener("change",()=>fromDob($("dG"),zG));
 $("dB").addEventListener("change",()=>fromDob($("dB"),zB));
 (function setDateMax(){const d=new Date();d.setFullYear(d.getFullYear()-18);const s=d.toISOString().slice(0,10);$("dG").max=s;$("dB").max=s;$("dG").min="1920-01-01";$("dB").min="1920-01-01";})();
-$("rand").onclick=()=>{
+$("rand").onclick=()=>{track("random-"+basis);
   if(basis==="age"){gEl.value=20+Math.floor(Math.random()*30);bEl.value=18+Math.floor(Math.random()*30);}
   else{zG.value=Math.floor(Math.random()*12);zB.value=Math.floor(Math.random()*12);}
   render();};
@@ -454,7 +457,7 @@ svg.addEventListener("click",e=>{
   render();});
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200);}
 async function copyText(x){try{await navigator.clipboard.writeText(x);toast(T().copied);}catch(e){toast(T().copyFail);}}
-$("copy").onclick=()=>{const [x,y]=curVals(),ng=$("nG").value,nb=$("nB").value,F=finalScore(x,y,ng,nb),tn=T().tiers[tierOf(F.s)][0];
+$("copy").onclick=()=>{track("copy-result-"+basis);const [x,y]=curVals(),ng=$("nG").value,nb=$("nB").value,F=finalScore(x,y,ng,nb),tn=T().tiers[tierOf(F.s)][0];
   const l=F.lb?` (${pair(ini(ng),ini(nb))}: ${F.lb.v>0?"+":""}${F.lb.v})`:"";
   copyText(basis==="age"?T().resultAge(x,y,F.s,tn,l):T().resultZod(signLabel(x),signLabel(y),F.s,tn,l));};
 
@@ -500,7 +503,7 @@ function showAnswer(){
 }
 $("next").onclick=()=>{round<10?nextRound():endGame();};
 const bestKey=()=>basis==="age"?"tawafuq_best":"tawafuq_best_zodiac";
-function endGame(){
+function endGame(){track("game-finished-"+basis);
   $("play").classList.add("hidden");$("final").classList.remove("hidden");$("finalScore").textContent=pts;
   let best=pts;try{best=Math.max(pts,+(localStorage.getItem(bestKey())||0));localStorage.setItem(bestKey(),best);}catch(e){}
   renderFinal(best);
@@ -510,7 +513,7 @@ function renderFinal(best){
   $("rank").textContent=T().ranks[pts>=90?0:pts>=70?1:pts>=50?2:3];$("best").textContent=T().best(best);
 }
 $("again").onclick=startGame;
-$("share").onclick=()=>copyText(T().shareTxt(pts,$("rank").textContent,basis==="zodiac"));
+$("share").onclick=()=>{track("share-score-"+basis);}; $("share").addEventListener("click",()=>copyText(T().shareTxt(pts,$("rank").textContent,basis==="zodiac")));
 
 /* ================= language, modes, basis ================= */
 function fillSelects(){
@@ -538,14 +541,14 @@ function refresh(){
   else if(!$("final").classList.contains("hidden"))renderFinal();
   else if(cur){drawCouple();if(answered)showAnswer();else mark(0,0,false);}
 }
-$("lang").onclick=()=>{lang=lang==="en"?"ar":"en";try{localStorage.setItem("mm_lang",lang);}catch(e){}applyLang();};
+$("lang").onclick=()=>{lang=lang==="en"?"ar":"en";track("lang-"+lang);try{localStorage.setItem("mm_lang",lang);}catch(e){}applyLang();};
 document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>{
-  mode=b.dataset.m;document.querySelectorAll("#modes button").forEach(x=>x.classList.toggle("on",x===b));
+  mode=b.dataset.m;track("mode-"+mode);document.querySelectorAll("#modes button").forEach(x=>x.classList.toggle("on",x===b));
   $("calc").classList.toggle("hidden",mode!=="calc");$("game").classList.toggle("hidden",mode!=="game");
   if(mode==="game"){drawMap();startGame();$("mapHint").textContent=T().mapHintGame;}else refresh();
 });
 document.querySelectorAll("#basis button").forEach(b=>b.onclick=()=>{
-  if(basis===b.dataset.b)return;basis=b.dataset.b;
+  if(basis===b.dataset.b)return;basis=b.dataset.b;track("basis-"+basis);
   document.querySelectorAll("#basis button").forEach(x=>x.classList.toggle("on",x===b));
   if(mode==="game"){refresh();startGame();}else refresh();
 });
@@ -554,10 +557,12 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
 let deferred=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("install").classList.remove("hidden");});
 $("install").onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$("install").classList.add("hidden");};
-window.addEventListener("appinstalled",()=>{$("install").classList.add("hidden");toast(T().installed);});
+window.addEventListener("appinstalled",()=>{$("install").classList.add("hidden");toast(T().installed);track("app-installed");});
+
 
 
 
 </script>
+<script data-goatcounter="https://ehamed.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
