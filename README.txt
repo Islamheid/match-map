@@ -42,3 +42,7 @@ to get a package ready for Google Play (needs a Google Play developer account).
 2. على أندرويد: افتح الرابط واضغط «📲 Install app». على آيفون: مشاركة ← إضافة إلى الشاشة الرئيسية.
 3. اللعبة بالإنجليزية افتراضياً، وزر «عربي» أعلى الصفحة يحوّلها للعربية (ويتذكر اختيارك).
 4. عند التحديث: غيّر رقم النسخة في sw.js (matchmap-v5 ← matchmap-v6).
+
+
+Version 6 (Dec 2026): Partner Challenge is now the main mode (8 questions, personality map, pin guess, shareable links). Age and zodiac modes now use a pin game.
+الإصدار 6: «تحدّي الشريك» أصبح الوضع الرئيسي، وأوضاع العمر والأبراج أصبحت «لعبة الدبوس».

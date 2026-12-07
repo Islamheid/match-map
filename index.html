@@ -2,16 +2,16 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#faf7f2">
-<meta name="description" content="A fun game that scores how well two people match by age or by zodiac sign, plus their initials. English and Arabic.">
+<meta name="description" content="How well do you really know each other? A fun partner challenge with a personality map, plus age and zodiac pin games. English and Arabic.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Match Map">
-<title>Match Map: Age & Zodiac Game</title>
+<title>Match Map: Partner Challenge, Age & Zodiac</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -96,6 +96,29 @@
   footer{margin-top:22px;font-size:14px;color:var(--muted);text-align:center}
   .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
   .toast.show{opacity:1}
+  #psvg{width:100%;height:auto;display:block;direction:ltr}
+  #psvg.pinning{cursor:crosshair}
+  .seg button.on.p{background:var(--accent)}
+  .steps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;font-size:15px;font-weight:600}
+  .steps div{background:var(--bg);border-radius:12px;padding:8px 10px}
+  .pin-input{width:100%;font:inherit;font-size:17px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;color:var(--ink);margin:6px 0 4px}
+  .small{font-size:13px;color:var(--muted);margin:8px 0 0}
+  .progress{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0 14px;direction:ltr}
+  .progress span{display:block;height:100%;background:var(--accent);transition:width .3s}
+  .qtext{font-size:22px;font-weight:800;margin:0 0 14px;text-align:center}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opt{font:inherit;font-weight:800;font-size:16px;background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:18px 10px;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .15s,border-color .15s}
+  .opt span{font-size:40px;line-height:1}
+  .opt:hover{border-color:var(--ink);transform:translateY(-2px)}
+  .opt:active{transform:scale(.97)}
+  .stats{display:grid;gap:8px;margin:12px 0;text-align:start}
+  .stats div{background:var(--bg);border-radius:12px;padding:8px 12px;font-weight:600}
+  .alist{display:grid;gap:4px;font-size:14px;text-align:start;margin-top:8px}
+  .alist div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+  details.ans{margin-top:8px;text-align:start}
+  details.ans summary{cursor:pointer;font-weight:800;color:var(--violet)}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn:disabled:hover{background:var(--ink)}
 </style>
 </head>
 <body>
@@ -108,17 +131,30 @@
     <div class="tools">
       <button class="btn hidden" id="install" style="font-size:14px;padding:6px 14px"></button>
       <button class="lang" id="lang"></button>
-      <div class="seg" id="modes">
-        <button class="on" data-m="calc" data-t="modeCalc"></button>
-        <button data-m="game" data-t="modeGame"></button>
-      </div>
     </div>
   </header>
 
   <div class="basis">
-    <div class="seg" id="basis">
-      <button class="on" data-b="age" data-t="byAge"></button>
-      <button class="z" data-b="zodiac" data-t="byZodiac"></button>
+    <div class="seg" id="views">
+      <button class="on p" data-v="pc" data-t="vPC"></button>
+      <button data-v="age" data-t="byAge"></button>
+      <button class="z" data-v="zodiac" data-t="byZodiac"></button>
+    </div>
+  </div>
+
+  <div class="grid" id="pcView">
+    <section class="card">
+      <svg id="psvg" viewBox="0 0 640 590" role="img"></svg>
+      <p class="hint" id="pHint"></p>
+    </section>
+    <section class="card" id="pcPanel"></section>
+  </div>
+
+  <div id="classicView" class="hidden">
+  <div class="basis">
+    <div class="seg" id="modes">
+      <button class="on" data-m="calc" data-t="modeCalc"></button>
+      <button data-m="game" data-t="modeGame"></button>
     </div>
   </div>
 
@@ -168,13 +204,12 @@
       <div id="play">
         <div class="hud"><span id="round"></span><span id="score"></span></div>
         <div class="couple">
-          <div class="person"><div class="av" id="gi"></div><div class="n" id="gn"></div><div class="a" id="ga"></div><div id="gu"></div></div>
+          <div class="person"><div class="av" id="fi"></div><div class="n" id="fn"></div><div class="a" id="fa"></div><div id="fu"></div></div>
           <div class="heart">💞</div>
-          <div class="person"><div class="av" id="bi" style="background:var(--accent)"></div><div class="n" id="bn"></div><div class="a" id="ba"></div><div id="bu"></div></div>
+          <div class="person"><div class="av" style="background:#cfc8bd">?</div><div class="n" id="qn">?</div><div class="a">📍</div><div id="qu"></div></div>
         </div>
-        <h2 class="center" data-t="question"></h2>
-        <p class="hint" style="margin:-6px 0 10px" data-t="lettersCount"></p>
-        <div class="choices" id="choices"></div>
+        <h2 class="center" id="gq"></h2>
+        <p class="hint" style="margin:-6px 0 10px" id="gh"></p>
         <div class="feedback center" id="fb"></div>
         <div class="row"><button class="btn hidden" id="next"></button></div>
       </div>
@@ -197,6 +232,7 @@
     <h2 data-t="rulesTitle"></h2>
     <div class="rules" id="rules"></div>
   </section>
+  </div>
 
   <footer data-t="footer"></footer>
 </div>
@@ -313,6 +349,110 @@ ar:{title:"خريطة التوافق",sub:"هل أنتما متوافقان؟ ا
   men:["أحمد","محمد","عمر","يوسف","كريم","مصطفى","خالد","حسن","طارق","مازن","سيف","آدم","زياد","هشام","سامح","وليد"],
   women:["مريم","سارة","نور","هبة","ليلى","ياسمين","فرح","سلمى","منى","رنا","دينا","آية","هند","جنى","ملك","ريم"]}
 };
+Object.assign(I18N.en,{
+  sub:"How well do you really know each other? Take the challenge, or play with ages and stars.",
+  docTitle:"Match Map: Partner Challenge, Age & Zodiac",
+  vPC:"🤝 Partner Challenge",modeGame:"📍 Pin game",
+  mapHintGame:"Colors stay hidden until you drop your pin.",
+  footer:"Just for fun 🙂 For ages 18+. The age and zodiac scales are simplified and made up. Partner Challenge answers travel inside the link only. Real compatibility comes from respect and understanding.",
+  gq:(n)=>`Where is ${n}'s best match?`,
+  gh:(z,her)=>`Tap the highlighted ${her?"column":"row"} to pick ${her?"his":"her"} ${z?"sign":"age"}.`,
+  bull:"🎯 Bullseye! +10",near7:"👌 So close! +7",ok4:"🙂 Not bad +4",miss:"😅 Missed it",bestW:"Best",pickedW:"Your pin",
+  pcTitle:"🤝 Partner Challenge",
+  pcIntro:"How well do you really know each other? Answer 8 quick questions, drop a pin where you think your partner or friend lands on the map, then send them the link.",
+  pcSteps:["✍️ Answer 8 questions","📍 Drop your pin","🔗 Send the link","🔮 See who knows who best"],
+  pcName:"Your first name (optional)",pcStart:"Start the challenge",
+  pcPrivacy:"No sign-up. Your answers travel inside the link only; nothing is saved on a server.",
+  pcQ:(i)=>`Question ${i} of 8`,
+  pcPinA:"That's you on the map (●). Now tap where you think your partner lands.",
+  pcPinB:(n)=>`That's you on the map (●). Now tap where you think ${n} lands.`,
+  pcLock:"📍 Lock my pin",pcTapFirst:"Tap a square on the map first",
+  pcReady:"Your challenge is ready! 🎉",
+  pcReadyD:"Send this link to your partner or a friend. When they finish, they can send the result back to you.",
+  pcShare:"📤 Send the challenge",pcCopyLink:"Copy link",pcNew:"Start a new challenge",
+  pcInvite:(n)=>`${n} challenged you! 🗺️`,
+  pcInviteD:(n)=>`Answer 8 quick questions about yourself, then guess where ${n} lands on the map. Let's see who knows who best!`,
+  pcAccept:"Accept the challenge",pcSomeone:"Someone",pcFriend:"your friend",pcThem:"them",
+  pcSame:(k)=>`📻 Same answers: ${k} of 8`,
+  pcFound:(a,b,p)=>`🎯 ${a} found ${b}: ${p}%`,
+  pcAnswers:"Answer by answer",
+  pcSendBack:(n)=>`📤 Send the result to ${n}`,pcSendBackAny:"📤 Send the result back",
+  pcOwn:"🤝 Start your own challenge",
+  pcShareText:"I took the Match Map challenge 🗺️ Can you guess where I land on the map? Let's see who knows who best!",
+  pcResultText:(a,b,s,t)=>`Match Map 🤝 ${a} & ${b}: ${s}% — ${t}. See our map:`,
+  pcBadLink:"This link looks broken. Start your own challenge instead!",
+  pcHintIntro:"Your spot on the map comes from your answers.",
+  pcHintQ:"Your dot appears after the last question.",
+  pcHintPin:"● = you · 📍 = your guess",
+  pcHintRes:"● = where each of you really is · 📍 = each guess",
+  pcYouAre:(t)=>`You: ${t}`,
+  pcHome:"🏡 Homebody",pcSocial:"Social 🎉",pcPlan:"🗓️ Planner",pcSpont:"Spontaneous 🎲",
+  pcQuad:{hp:"Cozy planners",hs:"Cozy dreamers",sp:"Party organizers",ss:"Free spirits"},
+  pcE:{home:"Homebody",mid:"Balanced",social:"Social"},pcR:{plan:"planner",mid:"and flexible",spont:"free spirit"},
+  pcTiers:[["Mind readers","You know each other inside out. Spooky!"],["Same wavelength","You get each other most of the time."],
+    ["Getting there","Lots in common, and still a few surprises."],["Full of surprises","Plenty left to discover about each other."],
+    ["Strangers… for now","Different worlds. Great conversations ahead!"]],
+  pcQs:[["Perfect weekend night?",["🛋️","Movie at home"],["🎉","Out with friends"]],
+    ["Planning a trip?",["🗺️","Every detail planned"],["🎒","Just go!"]],
+    ["Dream vacation?",["🏝️","Quiet beach"],["🏙️","Busy city"]],
+    ["At a restaurant you…",["🍝","Order your usual"],["🌮","Try something new"]],
+    ["At a party you…",["🗣️","Talk deeply with one person"],["🙌","Meet everyone"]],
+    ["Your to-do list is…",["✅","Written and tidy"],["🤷","In my head, somewhere"]],
+    ["After a long day you recharge by…",["🎧","Quiet time alone"],["👯","Seeing people"]],
+    ["Best kind of gift?",["🎁","Something I asked for"],["🎈","A total surprise"]]]
+});
+Object.assign(I18N.ar,{
+  sub:"إلى أي حد تعرفان بعضكما فعلاً؟ خض التحدي، أو العب بالأعمار والأبراج.",
+  docTitle:"خريطة التوافق: تحدّي الشريك والعمر والأبراج",
+  vPC:"🤝 تحدّي الشريك",modeGame:"📍 لعبة الدبوس",
+  mapHintGame:"الألوان مخفية حتى تضع الدبوس.",
+  footer:"للتسلية فقط 🙂 لمن هم 18 سنة فأكثر. مقاييس العمر والأبراج مبسّطة ومن تصميمنا، وإجابات تحدّي الشريك تنتقل داخل الرابط فقط. التوافق الحقيقي يصنعه الاحترام والتفاهم.",
+  gq:(n)=>`أين أفضل شريك لـ${n}؟`,
+  gh:(z,her)=>`اضغط في ${her?"العمود":"الصف"} المظلّل لتختار ${z?"برج":"عمر"} ${her?"العريس":"العروس"}.`,
+  bull:"🎯 في الصميم! +10",near7:"👌 قريب جداً! +7",ok4:"🙂 ليس سيئاً +4",miss:"😅 لم تصب هذه المرة",bestW:"الأفضل",pickedW:"دبوسك",
+  pcTitle:"🤝 تحدّي الشريك",
+  pcIntro:"إلى أي حد تعرفان بعضكما فعلاً؟ أجب عن 8 أسئلة سريعة، وضع دبوساً حيث تظن أن شريكك أو صديقك يقع على الخريطة، ثم أرسل له الرابط.",
+  pcSteps:["✍️ أجب عن 8 أسئلة","📍 ضع دبوسك","🔗 أرسل الرابط","🔮 اكتشفا من يعرف الآخر أكثر"],
+  pcName:"اسمك الأول (اختياري)",pcStart:"ابدأ التحدي",
+  pcPrivacy:"بدون تسجيل. إجاباتك تنتقل داخل الرابط فقط، ولا يُحفظ شيء على أي خادم.",
+  pcQ:(i)=>`السؤال ${i} من 8`,
+  pcPinA:"هذا مكانك على الخريطة (●). الآن اضغط حيث تظن أن شريكك يقع.",
+  pcPinB:(n)=>`هذا مكانك على الخريطة (●). الآن اضغط حيث تظن أن ${n} يقع.`,
+  pcLock:"📍 ثبّت الدبوس",pcTapFirst:"اضغط على مربع في الخريطة أولاً",
+  pcReady:"تحدّيك جاهز! 🎉",
+  pcReadyD:"أرسل هذا الرابط لشريكك أو لصديق. عندما ينتهي يمكنه أن يرسل لك النتيجة.",
+  pcShare:"📤 أرسل التحدي",pcCopyLink:"انسخ الرابط",pcNew:"ابدأ تحدياً جديداً",
+  pcInvite:(n)=>`${n} يتحداك! 🗺️`,
+  pcInviteD:(n)=>`أجب عن 8 أسئلة سريعة عن نفسك، ثم خمّن أين يقع ${n} على الخريطة. لنرَ من يعرف الآخر أكثر!`,
+  pcAccept:"اقبل التحدي",pcSomeone:"شخص ما",pcFriend:"صديقك",pcThem:"الطرف الآخر",
+  pcSame:(k)=>`📻 إجابات متطابقة: ${k} من 8`,
+  pcFound:(a,b,p)=>`🎯 ${a} وجد ${b}: <b dir="ltr">${p}%</b>`,
+  pcAnswers:"إجابة بإجابة",
+  pcSendBack:(n)=>`📤 أرسل النتيجة إلى ${n}`,pcSendBackAny:"📤 أرسل النتيجة",
+  pcOwn:"🤝 ابدأ تحدياً خاصاً بك",
+  pcShareText:"خضت تحدّي «خريطة التوافق» 🗺️ هل تستطيع أن تخمّن أين أقع على الخريطة؟ لنرَ من يعرف الآخر أكثر!",
+  pcResultText:(a,b,s,t)=>`خريطة التوافق 🤝 ${a} و${b}: ${s}% — ${t}. شاهد خريطتنا:`,
+  pcBadLink:"يبدو أن الرابط غير صالح. ابدأ تحدياً خاصاً بك!",
+  pcHintIntro:"مكانك على الخريطة تحدده إجاباتك.",
+  pcHintQ:"تظهر نقطتك بعد آخر سؤال.",
+  pcHintPin:"● = أنت · 📍 = تخمينك",
+  pcHintRes:"● = المكان الحقيقي لكل منكما · 📍 = تخمين كل منكما",
+  pcYouAre:(t)=>`أنت: ${t}`,
+  pcHome:"🏡 بيتوتي",pcSocial:"اجتماعي 🎉",pcPlan:"🗓️ منظّم",pcSpont:"عفوي 🎲",
+  pcQuad:{hp:"منظّمون في البيت",hs:"حالمون في البيت",sp:"منظّمو اللمّة",ss:"أرواح حرة"},
+  pcE:{home:"بيتوتي",mid:"متوازن",social:"اجتماعي"},pcR:{plan:"ومنظّم",mid:"ومرن",spont:"وعفوي"},
+  pcTiers:[["تقرآن أفكار بعضكما","تعرفان بعضكما من الداخل. شيء مخيف!"],["على نفس الموجة","تفهمان بعضكما أغلب الوقت."],
+    ["في الطريق الصحيح","مشتركات كثيرة، وما زالت هناك مفاجآت."],["مليئان بالمفاجآت","ما زال أمامكما الكثير لتكتشفاه عن بعضكما."],
+    ["غريبان… حتى الآن","عالمان مختلفان، وأمامكما أحاديث ممتعة!"]],
+  pcQs:[["سهرة نهاية الأسبوع المثالية؟",["🛋️","فيلم في البيت"],["🎉","خروجة مع الأصحاب"]],
+    ["عند التخطيط لرحلة؟",["🗺️","كل التفاصيل مخططة"],["🎒","نسافر وخلاص!"]],
+    ["الإجازة الحلم؟",["🏝️","شاطئ هادئ"],["🏙️","مدينة صاخبة"]],
+    ["في المطعم أنت…",["🍝","تطلب طبقك المعتاد"],["🌮","تجرّب شيئاً جديداً"]],
+    ["في الحفلة أنت…",["🗣️","تتعمق في حديث مع شخص واحد"],["🙌","تتعرف على الجميع"]],
+    ["قائمة مهامك…",["✅","مكتوبة ومرتبة"],["🤷","في رأسي… في مكان ما"]],
+    ["بعد يوم طويل تستعيد طاقتك…",["🎧","بالهدوء وحدك"],["👯","بلقاء الناس"]],
+    ["أفضل هدية؟",["🎁","شيء طلبته"],["🎈","مفاجأة كاملة"]]]
+});
 let lang="en"; try{const s=localStorage.getItem("mm_lang"); if(s==="ar"||s==="en") lang=s;}catch(e){}
 const T=()=>I18N[lang];
 
@@ -353,14 +493,14 @@ const ST=[[0,[192,57,43]],[25,[230,126,58]],[50,[242,199,92]],[75,[168,207,114]]
 function grad(s){for(let i=1;i<ST.length;i++)if(s<=ST[i][0]){const[a,ca]=ST[i-1],[b,cb]=ST[i],t=(s-a)/(b-a);return"rgb("+ca.map((v,j)=>Math.round(v+(cb[j]-v)*t))+")";}}
 const ns="http://www.w3.org/2000/svg",svg=$("svg"),FONT='Poppins, Cairo, sans-serif';
 let G={}; // geometry of current map
-let hl,tagBg,tag,vl,hz,axX,axY,relIcon,tagText="";
+let hl,tagBg,tag,vl,hz,axX,axY,relIcon,tagText="",CELLS=[];const HID="#e9e4dc";
 function el(t,a,txt){const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e;}
-function drawMap(){
-  svg.innerHTML="";
+function drawMap(hidden=false){
+  svg.innerHTML="";CELLS=[];const cell=(r,c,i,j)=>{r.style.fill=hidden?HID:c;r._c=c;r._i=i;r._j=j;CELLS.push(r);};
   if(basis==="age"){
     G={N:NA,S:15.4,X0:72,Y0:10,min:MIN};
     for(let i=0;i<G.N;i++)for(let j=0;j<G.N;j++)
-      el("rect",{x:G.X0+i*G.S,y:G.Y0+(G.N-1-j)*G.S,width:G.S,height:G.S,fill:grad(score(MIN+j,MIN+i)),stroke:"#fff","stroke-width":.6});
+      cell(el("rect",{x:G.X0+i*G.S,y:G.Y0+(G.N-1-j)*G.S,width:G.S,height:G.S,stroke:"#fff","stroke-width":.6}),grad(score(MIN+j,MIN+i)),i,j);
     el("line",{x1:G.X0,y1:G.Y0+G.N*G.S,x2:G.X0+G.N*G.S,y2:G.Y0,stroke:"#fff","stroke-width":2,"stroke-dasharray":"6 6",opacity:.9,"pointer-events":"none"});
     for(let v=20;v<=70;v+=5){const i=v-MIN;
       el("text",{x:G.X0+i*G.S+G.S/2,y:G.Y0+G.N*G.S+26,"text-anchor":"middle","font-size":17,fill:"#6a6570","font-family":FONT},v);
@@ -368,7 +508,7 @@ function drawMap(){
   }else{
     G={N:12,S:56,X0:190,Y0:10,min:0};
     for(let i=0;i<12;i++)for(let j=0;j<12;j++){
-      const r=el("rect",{x:G.X0+i*G.S,y:G.Y0+(11-j)*G.S,width:G.S,height:G.S,fill:grad(zScore(j,i)),stroke:"#fff","stroke-width":2,rx:6});
+      const r=el("rect",{x:G.X0+i*G.S,y:G.Y0+(11-j)*G.S,width:G.S,height:G.S,stroke:"#fff","stroke-width":2,rx:6});cell(r,grad(zScore(j,i)),i,j);
       const tt=document.createElementNS(ns,"title");tt.textContent=`${signLabel(j)} ♥ ${signLabel(i)}`;r.appendChild(tt);}
     const by=G.Y0+12*G.S;
     for(let i=0;i<12;i++){
@@ -391,6 +531,13 @@ function drawMap(){
   relIcon=el("text",{"font-size":32,"text-anchor":"middle","font-family":"sans-serif","pointer-events":"none"});
   [hl,vl,hz,tag,tagBg,relIcon].forEach(e=>e.style.display="none");
 }
+function revealMap(pi,pj,animate){const k=basis==="age"?14:70;
+  CELLS.forEach(r=>{const d=Math.hypot(r._i-pi,r._j-pj);r.style.transition=animate?`fill .45s ease ${Math.round(d*k)}ms`:"none";r.style.fill=r._c;});}
+function band(fixHer,v){const S=G.S,i=v-G.min,a=fixHer?{x:G.X0+i*S,y:G.Y0,width:S,height:G.N*S}:{x:G.X0,y:G.Y0+(G.N-1-i)*S,width:G.N*S,height:S};
+  const b=el("rect",Object.assign(a,{fill:"rgba(91,75,138,.2)",stroke:"#5b4b8a","stroke-width":3,rx:4,"pointer-events":"none"}));svg.insertBefore(b,hl);}
+function cellXY(i,j){return [G.X0+i*G.S+G.S/2,G.Y0+(G.N-1-j)*G.S+G.S/2];}
+function dropPin(i,j){const [x,y]=cellXY(i,j),f=basis==="age"?34:46;const dz=basis==="age"?0:G.S*0.28;const p=el("text",{x:x+f*0.12+dz,y:y+2-dz,"font-size":f,"text-anchor":"middle","font-family":"sans-serif","pointer-events":"none",class:"pop"},"📍");return p;}
+function outlineBest(list){list.forEach(([i,j])=>{const S=G.S;svg.insertBefore(el("rect",{x:G.X0+i*S+1.5,y:G.Y0+(G.N-1-j)*S+1.5,width:S-3,height:S-3,fill:"none",stroke:"#1d1b22","stroke-width":2.5,"stroke-dasharray":"5 4",rx:basis==="age"?2:6,"pointer-events":"none"}),hl);});}
 function mark(gv,bv,show=true){ // gv = his value, bv = her value
   [hl,vl,hz,tag,tagBg].forEach(e=>e.style.display=show?"":"none");relIcon.style.display="none";if(!show)return;
   const S=G.S,x=G.X0+(bv-G.min)*S,y=G.Y0+(G.N-1-(gv-G.min))*S;
@@ -450,9 +597,9 @@ $("rand").onclick=()=>{track("random-"+basis);
   else{zG.value=Math.floor(Math.random()*12);zB.value=Math.floor(Math.random()*12);}
   render();};
 svg.addEventListener("click",e=>{
-  if(mode!=="calc")return;
   const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
   const i=Math.floor((p.x-G.X0)/G.S),j=G.N-1-Math.floor((p.y-G.Y0)/G.S);if(i<0||i>=G.N||j<0||j>=G.N)return;
+  if(mode==="game"){if(!answered&&cur)pinAt(i,j);return;}
   if(basis==="age"){bEl.value=MIN+i;gEl.value=MIN+j;}else{zB.value=i;zG.value=j;}
   render();});
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200);}
@@ -461,67 +608,71 @@ $("copy").onclick=()=>{track("copy-result-"+basis);const [x,y]=curVals(),ng=$("n
   const l=F.lb?` (${pair(ini(ng),ini(nb))}: ${F.lb.v>0?"+":""}${F.lb.v})`:"";
   copyText(basis==="age"?T().resultAge(x,y,F.s,tn,l):T().resultZod(signLabel(x),signLabel(y),F.s,tn,l));};
 
-/* ================= game ================= */
+/* ================= pin game ================= */
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let round=0,pts=0,cur=null,answered=false;
-function newCouple(){
-  const want=Math.floor(Math.random()*5);
-  for(let k=0;k<800;k++){
-    const x=basis==="age"?MIN+Math.floor(Math.random()*40):Math.floor(Math.random()*12);
-    const y=basis==="age"?MIN+Math.floor(Math.random()*40):Math.floor(Math.random()*12);
-    const gn=pick(T().men),bn=pick(T().women);
-    if(tierOf(finalScore(x,y,gn,bn).s)===want)return {x,y,gn,bn};}
-  return {x:basis==="age"?30:0,y:basis==="age"?27:4,gn:T().men[0],bn:T().women[0]};
+const vals=()=>basis==="age"?Array.from({length:NA},(_,k)=>MIN+k):[...Array(12).keys()];
+function newRound(){ // one fixed person; player pins the best partner
+  const her=Math.random()<.5,z=basis==="zodiac";
+  const v=z?Math.floor(Math.random()*12):(her?20+Math.floor(Math.random()*28):22+Math.floor(Math.random()*30));
+  return {her,v,name:pick(her?T().women:T().men)};
 }
+const scoreFor=(c,w)=>c.her?baseScore(w,c.v):baseScore(c.v,w); // w = the pinned partner value
+function bestOf(c){const sc=vals().map(w=>[w,scoreFor(c,w)]),m=Math.max(...sc.map(x=>x[1]));return {m,list:sc.filter(x=>x[1]===m).map(x=>x[0])};}
+const valLabel=v=>basis==="age"?`${v} ${T().years}`:signLabel(v);
 function drawCouple(){
-  const {gn,bn,x,y}=cur;
-  $("gi").textContent=ini(gn);$("bi").textContent=ini(bn);$("gn").textContent=gn;$("bn").textContent=bn;
-  const z=basis==="zodiac";
-  $("ga").textContent=z?SIGNS[x][0]:x;$("ba").textContent=z?SIGNS[y][0]:y;
-  $("ga").classList.toggle("z",z);$("ba").classList.toggle("z",z);
-  $("gu").textContent=z?T().signs[x]:T().years;$("bu").textContent=z?T().signs[y]:T().years;
-  tagText=pair(ini(gn),ini(bn));
+  const c=cur,z=basis==="zodiac";
+  $("fi").textContent=ini(c.name);$("fi").style.background=c.her?"var(--accent)":"var(--ink)";
+  $("fn").textContent=c.name;$("fa").textContent=z?SIGNS[c.v][0]:c.v;$("fa").classList.toggle("z",z);
+  $("fu").textContent=z?T().signs[c.v]:T().years;
+  $("qn").textContent=answered?(z?SIGNS[c.pin][0]:c.pin):"?";$("qu").textContent=answered?(z?T().signs[c.pin]:T().years):"";
+  $("gq").textContent=T().gq(c.name);$("gh").textContent=T().gh(z,c.her);
   $("round").textContent=T().round(round);$("score").textContent=T().points(pts);
-  $("choices").innerHTML=TIERS.map((t,i)=>`<button class="choice" data-i="${i}" style="background:${t.col}22"><span style="font-size:22px">${t.emoji}</span>${T().tiers[i][0]}</button>`).join("");
-  document.querySelectorAll(".choice").forEach(c=>c.onclick=()=>answer(+c.dataset.i));
 }
+function setupBoard(){drawMap(!answered);tagText="";band(cur.her,cur.v);if(answered)showAnswer(false);}
 function startGame(){round=0;pts=0;cur=null;$("final").classList.add("hidden");$("play").classList.remove("hidden");nextRound();}
-function nextRound(){round++;answered=false;cur=newCouple();mark(0,0,false);drawCouple();$("fb").textContent="";$("next").classList.add("hidden");}
-function answer(i){
-  if(answered)return;answered=true;cur.pick=i;
-  const F=finalScore(cur.x,cur.y,cur.gn,cur.bn),diff=Math.abs(i-tierOf(F.s));
-  pts+=diff===0?10:diff===1?5:0;$("score").textContent=T().points(pts);showAnswer();
+function nextRound(){round++;answered=false;cur=newRound();setupBoard();drawCouple();$("fb").textContent="";$("next").classList.add("hidden");}
+function pinAt(i,j){ // i = column (her), j = row (him)
+  const w=G.min+(cur.her?j:i);cur.pin=w;answered=true;
+  const s=scoreFor(cur,w),{m}=bestOf(cur);cur.gain=s>=m?10:s>=m-10?7:s>=60?4:0;pts+=cur.gain;
+  if(navigator.vibrate)try{navigator.vibrate(cur.gain>=7?[30,40,30]:20);}catch(e){}
+  showAnswer(true);drawCouple();
 }
-function showAnswer(){
-  const F=finalScore(cur.x,cur.y,cur.gn,cur.bn),ti=tierOf(F.s),i=cur.pick,diff=Math.abs(i-ti);
-  document.querySelectorAll(".choice").forEach(c=>{c.disabled=true;const k=+c.dataset.i;if(k===ti)c.classList.add("right");else if(k===i)c.classList.add("wrong");});
-  mark(cur.x,cur.y,true);
-  const baseW=basis==="age"?T().ageWord:`${T().signsWord} (${REL_ICON[relOf(cur.x,cur.y)]} ${T().rel[relOf(cur.x,cur.y)][0]})`;
-  $("fb").innerHTML=(diff===0?T().right:diff===1?T().close:T().miss)+
-    `<br><span style="font-weight:600;color:var(--muted)">${baseW} ${F.base}% · ${T().lettersWord} ${sign(F.lb.v)} (${T().lb[F.lb.k]}) = ${F.s}% · ${T().tiers[ti][0]}</span>`;
+function showAnswer(animate){
+  const c=cur,w=c.pin,s=scoreFor(c,w),{m,list}=bestOf(c);
+  const his=c.her?w:c.v,her=c.her?c.v:w;
+  revealMap(her-G.min,his-G.min,animate);
+  outlineBest(list.map(b=>c.her?[c.v-G.min,b-G.min]:[b-G.min,c.v-G.min]));
+  mark(his,her,true);dropPin(her-G.min,his-G.min);
+  const g=c.gain,head=g===10?T().bull:g===7?T().near7:g===4?T().ok4:T().miss;
+  const bestTxt=list.slice(0,4).map(valLabel).join(lang==="ar"?"، ":", ")+(list.length>4?"…":"");
+  const rel=basis==="zodiac"?` ${REL_ICON[relOf(his,her)]} ${T().rel[relOf(his,her)][0]}`:"";
+  $("fb").innerHTML=head+`<br><span style="font-weight:600;color:var(--muted)">📍 ${T().pickedW}: ${valLabel(w)} = ${s}%${rel}<br>${T().bestW} (${m}%): ${bestTxt}</span>`;
+  $("score").textContent=T().points(pts);
   const n=$("next");n.textContent=round<10?T().next:T().seeFinal;n.classList.remove("hidden");
 }
 $("next").onclick=()=>{round<10?nextRound():endGame();};
-const bestKey=()=>basis==="age"?"tawafuq_best":"tawafuq_best_zodiac";
-function endGame(){track("game-finished-"+basis);
+const bestKey=()=>basis==="age"?"mm_pin_best":"mm_pin_best_zodiac";
+function endGame(){track("pin-finished-"+basis);
   $("play").classList.add("hidden");$("final").classList.remove("hidden");$("finalScore").textContent=pts;
   let best=pts;try{best=Math.max(pts,+(localStorage.getItem(bestKey())||0));localStorage.setItem(bestKey(),best);}catch(e){}
   renderFinal(best);
 }
 function renderFinal(best){
   if(best==null){try{best=+(localStorage.getItem(bestKey())||pts);}catch(e){best=pts;}}
-  $("rank").textContent=T().ranks[pts>=90?0:pts>=70?1:pts>=50?2:3];$("best").textContent=T().best(best);
+  $("rank").textContent=T().ranks[pts>=85?0:pts>=65?1:pts>=45?2:3];$("best").textContent=T().best(best);
 }
 $("again").onclick=startGame;
-$("share").onclick=()=>{track("share-score-"+basis);}; $("share").addEventListener("click",()=>copyText(T().shareTxt(pts,$("rank").textContent,basis==="zodiac")));
+$("share").onclick=()=>{track("share-score-"+basis);copyText(T().shareTxt(pts,$("rank").textContent,basis==="zodiac"));};
 
-/* ================= language, modes, basis ================= */
+/* ================= language, views, modes ================= */
+let view="pc";
 function fillSelects(){
   [zG,zB].forEach(s=>{const v=s.value||(s===zG?"4":"0");s.innerHTML=SIGNS.map((g,i)=>`<option value="${i}">${g[0]} ${T().signs[i]}</option>`).join("");s.value=v;});
 }
 function applyLang(){
   document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
-  document.title=lang==="ar"?"خريطة التوافق: العمر والأبراج":"Match Map: Age & Zodiac Game";
+  document.title=T().docTitle;
   document.querySelectorAll("[data-t]").forEach(e=>e.textContent=T()[e.dataset.t]);
   $("lang").textContent=T().langBtn;$("install").textContent=T().install;
   $("nG").placeholder=T().phG;$("nB").placeholder=T().phB;
@@ -529,39 +680,170 @@ function applyLang(){
   svg.setAttribute("aria-label",T().title);
   $("rules").innerHTML=T().rules.map(([a,v])=>`<div>${a}: <b dir="ltr">${v}</b></div>`).join("");
   $("zodRules").innerHTML=T().zRules.map(([a,v])=>`<div>${a}: <b dir="ltr">${v}</b></div>`).join("");
-  refresh();
+  refresh();renderPC();
 }
 function refresh(){
+  if(view==="pc")return;
   const z=basis==="zodiac";
   $("ageInputs").classList.toggle("hidden",z);$("zodInputs").classList.toggle("hidden",!z);$("zodRulesCard").classList.toggle("hidden",!z);
   $("mapHint").textContent=mode==="calc"?T().mapHintCalc:T().mapHintGame;
   $("mapNote").textContent=z?T().mapNoteZod:T().mapNoteAge;
-  drawMap();lastTier=-1;
-  if(mode==="calc")render();
-  else if(!$("final").classList.contains("hidden"))renderFinal();
-  else if(cur){drawCouple();if(answered)showAnswer();else mark(0,0,false);}
+  lastTier=-1;
+  if(mode==="calc"){drawMap(false);render();}
+  else if(!$("final").classList.contains("hidden")){drawMap(false);renderFinal();}
+  else if(cur){setupBoard();drawCouple();}
 }
 $("lang").onclick=()=>{lang=lang==="en"?"ar":"en";track("lang-"+lang);try{localStorage.setItem("mm_lang",lang);}catch(e){}applyLang();};
 document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>{
   mode=b.dataset.m;track("mode-"+mode);document.querySelectorAll("#modes button").forEach(x=>x.classList.toggle("on",x===b));
   $("calc").classList.toggle("hidden",mode!=="calc");$("game").classList.toggle("hidden",mode!=="game");
-  if(mode==="game"){drawMap();startGame();$("mapHint").textContent=T().mapHintGame;}else refresh();
+  if(mode==="game"){$("mapHint").textContent=T().mapHintGame;startGame();}else refresh();
 });
-document.querySelectorAll("#basis button").forEach(b=>b.onclick=()=>{
-  if(basis===b.dataset.b)return;basis=b.dataset.b;track("basis-"+basis);
-  document.querySelectorAll("#basis button").forEach(x=>x.classList.toggle("on",x===b));
-  if(mode==="game"){refresh();startGame();}else refresh();
-});
+function setView(v){
+  const changed=v!==view;view=v;document.querySelectorAll("#views button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
+  $("pcView").classList.toggle("hidden",v!=="pc");$("classicView").classList.toggle("hidden",v==="pc");
+  if(v==="pc"){renderPC();return;}
+  if(v!==basis||changed){basis=v;if(mode==="game"){cur=null;answered=false;refresh();startGame();}else refresh();}
+}
+document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>{if(b.dataset.v===view)return;track("view-"+b.dataset.v);setView(b.dataset.v);});
+
+/* ================= partner challenge ================= */
+const AX=[0,1,0,1,0,1,0,1]; // question -> axis (0 energy: home→social, 1 rhythm: planner→spontaneous)
+const psvg=$("psvg"),PG={N:5,S:100,X0:90,Y0:16};
+const esc=x=>String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cleanName=n=>String(n||"").replace(/[<>]/g,"").trim().slice(0,14);
+const posOf=ans=>[0,1].map(a=>ans.reduce((t,v,k)=>t+(AX[k]===a?v:0),0)); // [x,y] each 0..4
+const bitsOf=ans=>ans.reduce((t,v,k)=>t|(v<<k),0);
+const ansOf=b=>Array.from({length:8},(_,k)=>(b>>k)&1);
+function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function b64d(t){t=t.replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";return JSON.parse(decodeURIComponent(escape(atob(t))));}
+const pinIdx=p=>p[0]*5+p[1],pinOf=i=>[Math.floor(i/5),i%5];
+function okPerson(a,b,n){return Number.isInteger(a)&&a>=0&&a<256&&Number.isInteger(b)&&b>=0&&b<25&&typeof(n??"")==="string";}
+const baseURL=()=>location.href.split("#")[0];
+const accOf=(pin,pos)=>Math.round(100*Math.max(0,1-Math.hypot(pin[0]-pos[0],pin[1]-pos[1])/4));
+let pc={step:"intro",me:{name:"",ans:[],pin:null},other:null,res:null,qi:0,bad:false};
+
+function pel(t,a,txt,parent){const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;(parent||psvg).appendChild(e);return e;}
+const pxy=(x,y)=>[PG.X0+x*PG.S+PG.S/2,PG.Y0+(PG.N-1-y)*PG.S+PG.S/2];
+function quadCol(x,y){if(x===2||y===2)return"#f4f0e9";return x<2?(y<2?"#e2ebf6":"#e9e2f5"):(y<2?"#fcefd6":"#fbe0de");}
+function dot([x,y],name,col,dx=0,cls="pop"){const [cx,cy]=pxy(x,y),g=pel("g",{class:cls,"pointer-events":"none"});
+  pel("circle",{cx:cx+dx,cy,r:27,fill:col,stroke:"#fff","stroke-width":4},null,g);
+  pel("text",{x:cx+dx,y:cy+9,"text-anchor":"middle","font-size":25,"font-weight":800,fill:"#fff","font-family":FONT},ini(name)||"●",g);}
+function ppin([x,y],col,dx=0,dy=0){const [cx,cy]=pxy(x,y),g=pel("g",{class:"pop","pointer-events":"none"});
+  pel("circle",{cx:cx+dx,cy:cy+dy+8,r:6,fill:col,opacity:.6},null,g);
+  pel("text",{x:cx+dx+5,y:cy+dy+4,"text-anchor":"middle","font-size":42,"font-family":"sans-serif"},"📍",g);}
+function guessLine(pin,pos,col,dPin,dPos){const [a,b]=pxy(...pin),[c,d]=pxy(...pos);
+  pel("line",{x1:a+dPin,y1:b+12,x2:c+dPos,y2:d,stroke:col,"stroke-width":3,"stroke-dasharray":"7 6",opacity:.75,"pointer-events":"none"});}
+function drawPC(){
+  psvg.innerHTML="";const {N,S,X0,Y0}=PG,t=T();
+  for(let x=0;x<N;x++)for(let y=0;y<N;y++)pel("rect",{x:X0+x*S,y:Y0+(N-1-y)*S,width:S,height:S,fill:quadCol(x,y),stroke:"#fff","stroke-width":3,rx:10});
+  const q=t.pcQuad,ql=(x,y,txt)=>{const [cx,cy]=pxy(x,y);pel("text",{x:cx,y:cy+(y>2?-30:38),"text-anchor":"middle","font-size":15,"font-weight":800,fill:"#6a6570",opacity:.8,"font-family":FONT,"pointer-events":"none"},txt);};
+  ql(0,0,q.hp);ql(0,4,q.hs);ql(4,0,q.sp);ql(4,4,q.ss);
+  const by=Y0+N*S+32;
+  pel("text",{x:X0,y:by,"font-size":19,"font-weight":800,fill:"#1d1b22","font-family":FONT,"text-anchor":"start"},t.pcHome);
+  pel("text",{x:X0+N*S,y:by,"font-size":19,"font-weight":800,fill:"#1d1b22","font-family":FONT,"text-anchor":"end"},t.pcSocial);
+  pel("line",{x1:X0+150,y1:by-6,x2:X0+N*S-150,y2:by-6,stroke:"#cfc8bd","stroke-width":2,"marker-end":""});
+  pel("text",{x:52,y:Y0+N*S,"font-size":19,"font-weight":800,fill:"#1d1b22","font-family":FONT,"text-anchor":"start",transform:`rotate(-90 52 ${Y0+N*S})`},t.pcPlan);
+  pel("text",{x:52,y:Y0,"font-size":19,"font-weight":800,fill:"#1d1b22","font-family":FONT,"text-anchor":"end",transform:`rotate(-90 52 ${Y0})`},t.pcSpont);
+  psvg.classList.toggle("pinning",pc.step==="pin");
+  const INK="#1d1b22",ACC="#b0413e";
+  if(pc.step==="pin"||pc.step==="share"){const me=posOf(pc.me.ans);dot(me,pc.me.name,INK,0,"");if(pc.me.pin)ppin(pc.me.pin,INK);}
+  if(pc.step==="result"&&pc.res){const {a,b}=pc.res,pa=posOf(a.ans),pb=posOf(b.ans),same=pa[0]===pb[0]&&pa[1]===pb[1];
+    const da=same?-22:0,db=same?22:0;
+    guessLine(a.pin,pb,INK,0,db);guessLine(b.pin,pa,ACC,0,da);
+    ppin(a.pin,INK,-10,-6);ppin(b.pin,ACC,10,6);dot(pa,a.name,INK,da);dot(pb,b.name,ACC,db);}
+  const h={intro:t.pcHintIntro,invite:t.pcHintIntro,q:t.pcHintQ,pin:t.pcHintPin,share:t.pcHintPin,result:t.pcHintRes}[pc.step];
+  $("pHint").textContent=h||"";psvg.setAttribute("aria-label",t.pcTitle);
+}
+psvg.addEventListener("click",e=>{
+  if(pc.step!=="pin")return;
+  const pt=psvg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(psvg.getScreenCTM().inverse());
+  const x=Math.floor((p.x-PG.X0)/PG.S),y=PG.N-1-Math.floor((p.y-PG.Y0)/PG.S);if(x<0||x>4||y<0||y>4)return;
+  pc.me.pin=[x,y];if(navigator.vibrate)try{navigator.vibrate(15);}catch(e){}drawPC();const b=$("pcLock");if(b)b.disabled=false;});
+function typeOf([x,y]){const t=T(),e=x<2?"home":x>2?"social":"mid",r=y<2?"plan":y>2?"spont":"mid";return `${t.pcE[e]} ${t.pcR[r]}`;}
+const dn=(n,f)=>n?esc(n):f;
+function renderPC(){
+  const t=T(),P=$("pcPanel");let h="";
+  if(pc.step==="intro"||pc.step==="invite"){
+    if(pc.step==="invite"){const n=dn(pc.other.name,t.pcSomeone);h+=`<h2>${t.pcInvite(n)}</h2><p class="desc">${t.pcInviteD(dn(pc.other.name,t.pcThem))}</p>`;}
+    else h+=`<h2>${t.pcTitle}</h2>${pc.bad?`<p class="tips">⚠️ ${t.pcBadLink}</p>`:""}<p class="desc">${t.pcIntro}</p><div class="steps">${t.pcSteps.map(x=>`<div>${x}</div>`).join("")}</div>`;
+    h+=`<input class="pin-input" id="pcName" maxlength="14" autocomplete="off" placeholder="${t.pcName}" value="${esc(pc.me.name)}">
+      <div class="row"><button class="btn" id="pcGo">${pc.step==="invite"?t.pcAccept:t.pcStart}</button></div><p class="small center">🔒 ${t.pcPrivacy}</p>`;
+    P.innerHTML=h;$("pcName").oninput=e=>pc.me.name=cleanName(e.target.value);
+    $("pcGo").onclick=()=>{pc.me.name=cleanName($("pcName").value);pc.me.ans=[];pc.me.pin=null;pc.qi=0;pc.step="q";track(pc.other?"pc-accept":"pc-start");renderPC();};
+  }else if(pc.step==="q"){
+    const [q,a0,a1]=t.pcQs[pc.qi];
+    P.innerHTML=`<div class="hud"><span>${t.pcQ(pc.qi+1)}</span><span>${pc.other?"🗺️ "+dn(pc.other.name,""):""}</span></div>
+      <div class="progress"><span style="width:${pc.qi/8*100}%"></span></div><p class="qtext">${q}</p>
+      <div class="opts"><button class="opt" data-a="0"><span>${a0[0]}</span>${a0[1]}</button><button class="opt" data-a="1"><span>${a1[0]}</span>${a1[1]}</button></div>`;
+    P.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{pc.me.ans[pc.qi]=+b.dataset.a;if(navigator.vibrate)try{navigator.vibrate(10);}catch(e){}
+      pc.qi++;if(pc.qi>=8)pc.step="pin";renderPC();});
+  }else if(pc.step==="pin"){
+    const me=posOf(pc.me.ans);
+    P.innerHTML=`<h2 class="center">${t.pcYouAre(typeOf(me))}</h2><p class="desc center">${pc.other?t.pcPinB(dn(pc.other.name,t.pcFriend)):t.pcPinA}</p>
+      <div class="row"><button class="btn" id="pcLock" ${pc.me.pin?"":"disabled"}>${t.pcLock}</button></div>`;
+    $("pcLock").onclick=()=>{if(!pc.me.pin){toast(t.pcTapFirst);return;}
+      if(pc.other){pc.res={a:pc.other,b:{name:pc.me.name,ans:pc.me.ans.slice(),pin:pc.me.pin}};pc.step="result";pc.fromLink=false;track("pc-finished");
+        try{history.replaceState(null,"",baseURL()+"#r="+resCode());}catch(e){}}
+      else{pc.step="share";track("pc-link-created");}
+      renderPC();};
+  }else if(pc.step==="share"){
+    const url=challengeURL();
+    P.innerHTML=`<div class="center"><div class="badge pop" style="background:#b0413e22">🔗</div><h2>${t.pcReady}</h2><p class="desc">${t.pcReadyD}</p>
+      <div class="row"><button class="btn" id="pcSend">${t.pcShare}</button><button class="btn ghost" id="pcCopy">${t.pcCopyLink}</button></div>
+      <p class="small" dir="ltr" style="word-break:break-all">${esc(url)}</p>
+      <div class="row"><button class="btn ghost" id="pcAgain">${t.pcNew}</button></div></div>`;
+    $("pcSend").onclick=()=>{track("pc-share");shareLink(t.pcShareText,url);};
+    $("pcCopy").onclick=()=>{track("pc-share");copyText(url);};
+    $("pcAgain").onclick=resetPC;
+  }else if(pc.step==="result"){
+    const {a,b}=pc.res,pa=posOf(a.ans),pb=posOf(b.ans),k=a.ans.filter((v,i)=>v===b.ans[i]).length;
+    const accB=accOf(b.pin,pa),accA=accOf(a.pin,pb),agree=Math.round(k/8*100),know=Math.round((accA+accB)/2),sc=Math.round((agree+know)/2);
+    const ti=tierOf(sc),col=TIERS[ti].col,[tn,td]=t.pcTiers[ti],na=dn(a.name,"①"),nb=dn(b.name,"②");
+    pc.sum={sc,tn};
+    const rows=t.pcQs.map(([q,o0,o1],i)=>{const e=v=>v?o1[0]:o0[0];return `<div><span>${a.ans[i]===b.ans[i]?"✅":"↔️"} ${q}</span><span style="white-space:nowrap">${e(a.ans[i])} · ${e(b.ans[i])}</span></div>`;}).join("");
+    P.innerHTML=`<div class="center"><div class="badge pop" style="background:${col}33"><span class="initials" dir="auto">${esc(ini(a.name)||"①")}<small>♥</small>${esc(ini(b.name)||"②")}</span></div>
+      <div class="pct" style="color:${col}">${sc}%</div><div class="tier">${["🔮","📻","🧭","🎁","👋"][ti]} ${tn}</div><p class="desc">${td}</p>
+      <div class="meter"><span style="width:${Math.max(4,sc)}%;background:${col}"></span></div>
+      <div class="stats"><div>${t.pcSame(k)}</div><div>${t.pcFound(nb,na,accB)}</div><div>${t.pcFound(na,nb,accA)}</div></div>
+      <details class="ans"><summary>${t.pcAnswers} (${na} · ${nb})</summary><div class="alist">${rows}</div></details>
+      <div class="row">${pc.fromLink?"":`<button class="btn" id="pcBack">${a.name?t.pcSendBack(esc(a.name)):t.pcSendBackAny}</button>`}<button class="btn ${pc.fromLink?"":"ghost"}" id="pcOwn">${t.pcOwn}</button></div></div>`;
+    if($("pcBack"))$("pcBack").onclick=()=>{track("pc-result-sent");shareLink(t.pcResultText(a.name||"①",b.name||"②",sc,tn),baseURL()+"#r="+resCode());};
+    $("pcOwn").onclick=resetPC;
+    if(!pc.celebrated&&sc>=60){pc.celebrated=true;confetti();}
+  }
+  drawPC();
+}
+function challengeURL(){return baseURL()+"#c="+b64e([1,bitsOf(pc.me.ans),pinIdx(pc.me.pin),pc.me.name]);}
+function resCode(){const {a,b}=pc.res;return b64e([1,bitsOf(a.ans),pinIdx(a.pin),a.name,bitsOf(b.ans),pinIdx(b.pin),b.name]);}
+function resetPC(){pc={step:"intro",me:{name:pc.me.name,ans:[],pin:null},other:null,res:null,qi:0,bad:false};try{history.replaceState(null,"",baseURL());}catch(e){}renderPC();window.scrollTo({top:0,behavior:"smooth"});}
+async function shareLink(text,url){
+  if(navigator.share){try{await navigator.share({text,url});return;}catch(e){if(e&&e.name==="AbortError")return;}}
+  copyText(text+"\n"+url);
+}
+function confetti(){const c=["#2e8b57","#f2c75c","#b0413e","#5b4b8a","#e67e3a"];
+  for(let i=0;i<40;i++){const d=document.createElement("div");
+    d.style.cssText=`position:fixed;top:-12px;left:${Math.random()*100}vw;width:9px;height:14px;background:${c[i%5]};border-radius:2px;z-index:20;pointer-events:none;transition:transform ${1.6+Math.random()}s cubic-bezier(.2,.6,.4,1),opacity 2.4s`;
+    document.body.appendChild(d);requestAnimationFrame(()=>requestAnimationFrame(()=>{d.style.transform=`translate(${(Math.random()-.5)*200}px,${innerHeight+40}px) rotate(${Math.random()*720}deg)`;d.style.opacity="0";}));
+    setTimeout(()=>d.remove(),3200);}
+}
+function readHash(){
+  const h=location.hash;if(!h.startsWith("#c=")&&!h.startsWith("#r="))return;
+  try{const d=b64d(h.slice(3));
+    if(h[1]==="c"){const [v,ab,pi,n]=d;if(v!==1||!okPerson(ab,pi,n))throw 0;
+      pc.other={name:cleanName(n),ans:ansOf(ab),pin:pinOf(pi)};pc.step="invite";track("pc-invite-opened");}
+    else{const [v,ab,pi,n,bb,pj,m]=d;if(v!==1||!okPerson(ab,pi,n)||!okPerson(bb,pj,m))throw 0;
+      pc.res={a:{name:cleanName(n),ans:ansOf(ab),pin:pinOf(pi)},b:{name:cleanName(m),ans:ansOf(bb),pin:pinOf(pj)}};pc.step="result";pc.fromLink=true;track("pc-result-opened");}
+  }catch(e){pc.bad=true;pc.step="intro";}
+}
+readHash();
+window.addEventListener("hashchange",()=>{pc={step:"intro",me:{name:pc.me.name,ans:[],pin:null},other:null,res:null,qi:0,bad:false};readHash();setView("pc");});
 applyLang();
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 let deferred=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("install").classList.remove("hidden");});
 $("install").onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$("install").classList.add("hidden");};
 window.addEventListener("appinstalled",()=>{$("install").classList.add("hidden");toast(T().installed);track("app-installed");});
-
-
-
-
 </script>
 <script data-goatcounter="https://ehamed.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
